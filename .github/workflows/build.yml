@@ -1,1 +1,45 @@
+name: Build APK
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Susun proyek
+        run: |
+          P=$RUNNER_TEMP/proj
+          K=$P/app/src/main/kotlin/com/example/autoclick
+          mkdir -p $K $P/app/src/main/res/xml $P/app/src/main/res/values
+          cp settings.gradle $P/settings.gradle
+          cp root.gradle $P/build.gradle
+          cp app.gradle $P/app/build.gradle
+          cp AndroidManifest.xml $P/app/src/main/AndroidManifest.xml
+          cp accessibility_config.xml $P/app/src/main/res/xml/
+          cp strings.xml $P/app/src/main/res/values/
+          cp MainActivity.kt ClickerService.kt $K/
+          echo "org.gradle.jvmargs=-Xmx3g" > $P/gradle.properties
+          echo "P=$P" >> $GITHUB_ENV
+
+      - name: Build APK
+        working-directory: ${{ env.P }}
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auto-clicker-apk
+          path: ${{ env.P }}/app/build/outputs/apk/debug/app-debug.apk
